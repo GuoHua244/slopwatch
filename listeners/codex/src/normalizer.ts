@@ -350,6 +350,13 @@ export const driftFromRecord = (record: unknown): string | null => {
 
 // --- Usage mapping --------------------------------------------------------------
 
+/**
+ * OpenAI's `input_tokens` INCLUDES the cached subset (`cached_input_tokens` is
+ * the Responses API's input_tokens_details count, and `total_tokens` never adds
+ * cache on top). TokenUsage's kinds are disjoint — the four must sum to the
+ * request's real tokens — so the cache hit is subtracted out here, matching how
+ * the claude-code listener stores Anthropic's already-disjoint counts.
+ */
 const mapUsage = (usage: Record<string, unknown>): TokenUsage => {
   const out: TokenUsage = {};
   const num = (v: unknown): number | undefined =>
@@ -359,7 +366,9 @@ const mapUsage = (usage: Record<string, unknown>): TokenUsage => {
   const cacheRead = num(usage.cached_input_tokens);
   const cacheWrite = num(usage.cache_write_input_tokens);
   const reasoning = num(usage.reasoning_output_tokens);
-  if (input !== undefined) out.input_tokens = input;
+  // the clamp only guards against a relay reporting cached > input
+  if (input !== undefined)
+    out.input_tokens = Math.max(0, input - (cacheRead ?? 0));
   if (output !== undefined) out.output_tokens = output;
   if (cacheRead !== undefined) out.cache_read_tokens = cacheRead;
   if (cacheWrite !== undefined) out.cache_write_tokens = cacheWrite;

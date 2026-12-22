@@ -17,7 +17,7 @@ describe("usageFromLogText", () => {
     expect(first.step).toBe(1);
     expect(first.durationMs).toBe(4381);
     expect(first.usage).toEqual({
-      input_tokens: 12633,
+      input_tokens: 8409,
       output_tokens: 59,
       cache_read_tokens: 4224,
       cache_write_tokens: 0,
@@ -33,7 +33,7 @@ describe("usageFromLogText", () => {
   test("maps maybe-reasoning tokens and ignores unmappable fields", () => {
     const records = usageFromLogText(realUsageLogLines[2]!);
     expect(records[0]?.usage).toEqual({
-      input_tokens: 15714,
+      input_tokens: 3106,
       output_tokens: 71,
       cache_read_tokens: 12608,
       cache_write_tokens: 0,

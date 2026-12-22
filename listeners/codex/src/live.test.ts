@@ -132,7 +132,7 @@ describe("codex live.ts", () => {
     expect(call?.kind === "tool" && call.tool).toBe("exec_command");
 
     const mr = events.find((e) => e.kind === "model_request");
-    expect(mr?.kind === "model_request" && mr.usage?.input_tokens).toBe(40814);
+    expect(mr?.kind === "model_request" && mr.usage?.input_tokens).toBe(13678);
     expect(
       mr?.kind === "model_request" &&
         mr.response_text?.includes("测试全部通过"),

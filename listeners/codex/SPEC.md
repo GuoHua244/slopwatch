@@ -66,11 +66,17 @@ Mapping:
   appends in a version-mixed file still pass — they precede the first record).
   Zero-usage replays are skipped, and a cumulative high-water guard drops
   usage records from a reverted thread's replayed prefix.
-  Usage mapping: `cached_input_tokens → cache_read_tokens`,
+  Usage mapping: `input_tokens → input_tokens` minus the cached subset —
+  OpenAI's input INCLUDES `cached_input_tokens` (its `total_tokens` never adds
+  cache on top), and TokenUsage's kinds are disjoint, so the hit is
+  subtracted and the four kinds sum to the request's real tokens;
+  `cached_input_tokens → cache_read_tokens`,
   `cache_write_input_tokens → cache_write_tokens`,
   `reasoning_output_tokens → reasoning_tokens`. Usage rides on
   `model_request` only — that is the sole event the Server sums (sessions
-  totals and model rollups), matching the other listeners.
+  totals and model rollups), matching the other listeners. Sessions ingested
+  before this normalization carry inclusive input; their summed totals
+  double-count cache hits.
 - **Tool call/result** → `function_call` (`name`, `arguments` JSON string →
   parsed `args`, `call_id`) and `function_call_output` (`call_id` → tool name
   via a per-session map). Legacy `mcp_tool_call_end` → `tool:result` with

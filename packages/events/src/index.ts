@@ -3,6 +3,14 @@ import { createHash } from "node:crypto";
 /** Version of the Listener→Server event contract. Bump on breaking changes. */
 export const SCHEMA_VERSION = 1 as const;
 
+/**
+ * One model request's token counts. The kinds are DISJOINT: `input_tokens`
+ * is non-cached prompt input, `cache_read_tokens`/`cache_write_tokens` sit
+ * beside it — so the four always sum to the request's real tokens. A source
+ * that reports input inclusive of cache hits (OpenAI, CodeBuddy) is
+ * normalized by its listener. `reasoning_tokens` is a detail of output,
+ * never added on top.
+ */
 export type TokenUsage = {
   input_tokens?: number;
   output_tokens?: number;

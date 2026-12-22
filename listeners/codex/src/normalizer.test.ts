@@ -179,7 +179,7 @@ describe("codex usage → model_request", () => {
       expect(mr!.turn_id).toBe(TURN_ID);
       expect(mr!.request_id).toBe("dafe75a3-8d4f-4b46-ac2b-c09da7ebee95");
       expect(mr!.usage).toEqual({
-        input_tokens: 40814,
+        input_tokens: 13678,
         cache_read_tokens: 27136,
         cache_write_tokens: 0,
         output_tokens: 258,

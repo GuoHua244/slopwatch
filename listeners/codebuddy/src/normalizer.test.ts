@@ -85,7 +85,7 @@ describe("assistant messages are one model request plus their tool calls", () =>
         messageId: "f47957d9eb514aba9c91a6e0cbe0843b",
         agentPrefix: "craft",
         durationMs: 3021,
-        usage: { input_tokens: 15714, output_tokens: 71 },
+        usage: { input_tokens: 3106, output_tokens: 71 },
       },
     });
     const request = events[0] as ModelRequestEvent;
@@ -95,7 +95,7 @@ describe("assistant messages are one model request plus their tool calls", () =>
     expect(request.duration_ms).toBe(3021);
     expect(request.turn_id).toBe("turn-1");
     expect(request.request_id).toBe("00592a8d23944ff7b9422c179366547d");
-    expect(request.usage).toEqual({ input_tokens: 15714, output_tokens: 71 });
+    expect(request.usage).toEqual({ input_tokens: 3106, output_tokens: 71 });
 
     const calls = events.filter((e) => e.kind === "tool" && e.event === "call");
     expect(calls.map((c) => (c as ToolCallEvent).tool)).toEqual([

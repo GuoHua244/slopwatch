@@ -344,8 +344,10 @@ Properties that matter:
 - **Keyed by `messageId` + `requestId`**, both of which exist in the
   transcript's `extra` — the join is exact, no heuristics.
 - `inputTokens` is the _cumulative prompt_ for that step (12 633 → 15 714
-  across two steps), i.e. per-model-request prompt tokens, not a delta. Same
-  accounting shape as Claude Code's per-request usage.
+  across two steps), i.e. per-model-request prompt tokens, not a delta — and
+  it INCLUDES `cacheTokens` (12 633 = 4 224 cached + 8 409 miss; `totalTokens`
+  = inputTokens + outputTokens never adds cache on top). The listener
+  subtracts the hit so TokenUsage's kinds stay disjoint.
 - `duration=…ms` on the `AgentReporter` line supplies `duration_ms`.
 - `requestId` is per-request; `traceId` is the whole session's trace and is
   constant across its turns (the same fact ZCode relies on for parent
@@ -359,13 +361,13 @@ Properties that matter:
 
 Mapping to `@slopwatch/events`:
 
-| CodeBuddy field     | `TokenUsage` field   |
-| ------------------- | -------------------- |
-| `inputTokens`       | `input_tokens`       |
-| `outputTokens`      | `output_tokens`      |
-| `cacheTokens`       | `cache_read_tokens`  |
-| `cachedWriteTokens` | `cache_write_tokens` |
-| `thinkingTokens`    | `reasoning_tokens`   |
+| CodeBuddy field               | `TokenUsage` field   |
+| ----------------------------- | -------------------- |
+| `inputTokens` − `cacheTokens` | `input_tokens`       |
+| `outputTokens`                | `output_tokens`      |
+| `cacheTokens`                 | `cache_read_tokens`  |
+| `cachedWriteTokens`           | `cache_write_tokens` |
+| `thinkingTokens`              | `reasoning_tokens`   |
 
 ---
 

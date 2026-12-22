@@ -15,8 +15,11 @@
  * assistant message carries in its `extra`.
  *
  * `inputTokens` is that step's whole prompt (it grows step over step), i.e.
- * per-model-request prompt tokens — the same accounting Claude Code's
- * transcript uses, so cross-agent totals stay comparable.
+ * per-model-request prompt tokens — and it INCLUDES `cacheTokens` (the real
+ * lines show inputTokens = cacheTokens + cachedMissTokens, totalTokens =
+ * inputTokens + outputTokens). TokenUsage's kinds are disjoint, so the cache
+ * hit is subtracted out and the four kinds sum to the step's real tokens —
+ * the same shape Claude Code's transcript stores from Anthropic's fields.
  */
 import type { TokenUsage } from "@slopwatch/events";
 
@@ -59,7 +62,10 @@ const usageTokens = (raw: unknown): TokenUsage | null => {
   const cacheRead = num("cacheTokens");
   const cacheWrite = num("cachedWriteTokens");
   const reasoning = num("thinkingTokens");
-  if (input !== undefined) usage.input_tokens = input;
+  // inputTokens is prompt-inclusive-of-cache (see the header) — subtract the
+  // hit; the clamp only guards against a line reporting cacheTokens > inputTokens
+  if (input !== undefined)
+    usage.input_tokens = Math.max(0, input - (cacheRead ?? 0));
   if (output !== undefined) usage.output_tokens = output;
   if (cacheRead !== undefined) usage.cache_read_tokens = cacheRead;
   if (cacheWrite !== undefined) usage.cache_write_tokens = cacheWrite;

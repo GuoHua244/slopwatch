@@ -145,7 +145,7 @@ describe("draining a conversation", () => {
       "tool:result",
     ]);
     expect(usageOf(second)).toEqual({
-      input_tokens: 15714,
+      input_tokens: 3106,
       output_tokens: 71,
       cache_read_tokens: 12608,
       cache_write_tokens: 0,
@@ -174,7 +174,7 @@ describe("draining a conversation", () => {
     const capture = make({});
     const events = capture.poll();
     expect(usageOf(events)).toEqual({
-      input_tokens: 15714,
+      input_tokens: 3106,
       output_tokens: 71,
       cache_read_tokens: 12608,
       cache_write_tokens: 0,
@@ -214,7 +214,7 @@ describe("draining a conversation", () => {
     );
     const events = capture.poll();
     expect(usageOf(events)).toEqual({
-      input_tokens: 15714,
+      input_tokens: 3106,
       output_tokens: 71,
       cache_read_tokens: 12608,
       cache_write_tokens: 0,
@@ -232,7 +232,7 @@ describe("draining a conversation", () => {
     path = logFile;
     const events = capture.poll();
     expect(usageOf(events)).toEqual({
-      input_tokens: 15714,
+      input_tokens: 3106,
       output_tokens: 71,
       cache_read_tokens: 12608,
       cache_write_tokens: 0,
@@ -317,7 +317,7 @@ describe("appending to a live conversation", () => {
       `${realUsageLogLines[2]!}\n${realUsageLogLines[3]!}\n`,
     );
     expect(usageOf(capture.poll())).toEqual({
-      input_tokens: 15714,
+      input_tokens: 3106,
       output_tokens: 71,
       cache_read_tokens: 12608,
       cache_write_tokens: 0,

@@ -69,7 +69,7 @@ describe("agent runs in the log", () => {
       expect(record.agentPrefix).toBe("code-explorer");
     }
     expect(records[0]?.usage).toEqual({
-      input_tokens: 3346,
+      input_tokens: 402,
       output_tokens: 92,
       cache_read_tokens: 2944,
       cache_write_tokens: 0,
@@ -182,7 +182,7 @@ describe("capture of a sub-agent run", () => {
     expect(requests).toHaveLength(2);
     expect(requests[0]).toMatchObject({
       model: "hy4-preview-f",
-      usage: { input_tokens: 3346, output_tokens: 92 },
+      usage: { input_tokens: 402, output_tokens: 92 },
     });
     // the ↳ marker is how the dashboard knows the row is a sub-agent
     const meta = first.find(
