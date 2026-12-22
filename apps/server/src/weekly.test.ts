@@ -165,7 +165,7 @@ describe.skipIf(!dbTests())("weekly report generation", () => {
     expect(report.status, report.error ?? "ok").toBe("completed");
     expect(report.model).toBe("test-model");
     expect(report.result).toContain("All quiet.");
-    expect(report.input_tokens).toBe(1200);
+    expect(report.input_tokens).toBe(300);
     expect(report.output_tokens).toBe(80);
     expect(report.cache_read_tokens).toBe(900);
     expect(report.since_day).toBe("2026-11-13");

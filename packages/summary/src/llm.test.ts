@@ -228,7 +228,7 @@ describe("chatCompletionDetailed", () => {
       });
       expect(text).toBe("Done.");
       expect(usage).toEqual({
-        input_tokens: 1200,
+        input_tokens: 300,
         output_tokens: 380,
         cache_read_tokens: 900,
         reasoning_tokens: 210,
@@ -316,7 +316,7 @@ describe("chatCompletionDetailed", () => {
       expect(text).toBe("Recovered.");
       expect(calls.length).toBe(2);
       expect(usage).toEqual({
-        input_tokens: 200,
+        input_tokens: 120,
         output_tokens: 100,
         cache_read_tokens: 80,
       });

@@ -174,7 +174,7 @@ describe("summary fold routes", () => {
       text: "Folded summary.",
       model: "glm-5.3-flash",
       usage: {
-        input_tokens: 500,
+        input_tokens: 200,
         output_tokens: 120,
         cache_read_tokens: 300,
       },

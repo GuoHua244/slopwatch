@@ -89,7 +89,11 @@ const toTokenUsage = (
   const output = cleanCount(raw.completion_tokens);
   const cacheRead = cleanCount(raw.prompt_tokens_details?.cached_tokens);
   const reasoning = cleanCount(raw.completion_tokens_details?.reasoning_tokens);
-  if (input !== undefined) usage.input_tokens = input;
+  // prompt_tokens INCLUDES the cached subset — subtract the hit so the
+  // disjoint kinds sum to the call's real tokens (the normalization the
+  // codex/codebuddy listeners apply to their inclusive sources too)
+  if (input !== undefined)
+    usage.input_tokens = Math.max(0, input - (cacheRead ?? 0));
   if (output !== undefined) usage.output_tokens = output;
   if (cacheRead !== undefined) usage.cache_read_tokens = cacheRead;
   if (reasoning !== undefined) usage.reasoning_tokens = reasoning;
