@@ -86,7 +86,7 @@ await withTransaction(pool, async (client) => {
   );
   // retro rows are all OpenAI-shaped (the summarizer only speaks the
   // chat-completions protocol), so the same subtraction applies to every
-  // row that recorded a cache hit
+  // row that recorded a cache hit — the weekly report rows too
   const retros = await client.query(
     `
     UPDATE retrospectives
@@ -95,22 +95,32 @@ await withTransaction(pool, async (client) => {
       AND COALESCE(cache_read_tokens, 0) > 0
   `,
   );
+  const weekly = await client.query(
+    `
+    UPDATE weekly_reports
+    SET input_tokens = GREATEST(0, input_tokens - COALESCE(cache_read_tokens, 0))
+    WHERE input_tokens IS NOT NULL
+      AND COALESCE(cache_read_tokens, 0) > 0
+  `,
+  );
   await client.query("INSERT INTO settings (key, value) VALUES ($1, $2)", [
     MARKER_KEY,
-    `events=${events.rowCount ?? 0}, retrospectives=${retros.rowCount ?? 0}`,
+    `events=${events.rowCount ?? 0}, retrospectives=${retros.rowCount ?? 0}, weekly_reports=${weekly.rowCount ?? 0}`,
   ]);
   await client.query(
     `INSERT INTO audit_log (actor_kind, action, target, detail)
-     VALUES ('script', 'backfill-cache-inclusive-input', 'events+retrospectives', $1::jsonb)`,
+     VALUES ('script', 'backfill-cache-inclusive-input', 'events+retrospectives+weekly_reports', $1::jsonb)`,
     [
       JSON.stringify({
         events: events.rowCount ?? 0,
         retrospectives: retros.rowCount ?? 0,
+        weekly_reports: weekly.rowCount ?? 0,
       }),
     ],
   );
   console.log(`events payloads fixed: ${events.rowCount ?? 0}`);
   console.log(`retrospectives rows fixed: ${retros.rowCount ?? 0}`);
+  console.log(`weekly_reports rows fixed: ${weekly.rowCount ?? 0}`);
 });
 
 // rebuild the derived sums from the now-disjoint events table
