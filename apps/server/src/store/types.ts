@@ -24,6 +24,19 @@ export type SessionRow = {
   parent_session_id: string | null;
 };
 
+/**
+ * Token totals summed over one session's derived subagent sessions — every
+ * descendant reachable through `sessions.parent_session_id`, excluding the
+ * session's own usage. `sessions` is the descendant count.
+ */
+export type SubagentTotals = {
+  sessions: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+};
+
 export type StoredEvent = { event_seq: number; event: NormalEvent };
 
 /** v3 decision 34: one git commit a session's tool call made. */
@@ -376,6 +389,12 @@ export type Store = {
    * for members so a user only ever sees their own.
    */
   listSessions(teamId?: string, userId?: string): Promise<SessionRow[]>;
+  /**
+   * Token totals over the session's derived subagent sessions (every
+   * descendant through `parent_session_id`), the parent's own usage
+   * excluded. All zeros with `sessions: 0` when it has no children.
+   */
+  subagentTotals(sessionId: string): Promise<SubagentTotals>;
   eventsSince(sessionId: string, sinceSeq: number): Promise<StoredEvent[]>;
   /**
    * One captured attachment by content hash — mime plus raw bytes for the

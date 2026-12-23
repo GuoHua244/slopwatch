@@ -264,6 +264,22 @@ const route = async (
     return json(200, { session_id: sessionId, events });
   }
 
+  // Token totals over the session's derived subagent sessions — the detail
+  // view adds them to the session's own usage for an all-in figure. Same
+  // read-plane gate and member scoping as the events route.
+  const subagentTotalsMatch = url.pathname.match(
+    /^\/sessions\/([^/]+)\/subagent-totals$/,
+  );
+  if (subagentTotalsMatch && req.method === "GET") {
+    const reader = await auth.requireReader(req);
+    const sessionId = requireSessionId(subagentTotalsMatch[1]!);
+    await assertReadableSession(sessionId, reader, store);
+    return json(200, {
+      session_id: sessionId,
+      ...(await store.subagentTotals(sessionId)),
+    });
+  }
+
   // One captured attachment's bytes — same read-plane gate and member scoping as
   // the events route. sha256-addressed, so the response is safe to cache
   // forever; `private` keeps it out of shared proxy caches.

@@ -6,6 +6,7 @@ import { useCommits } from "../hooks/useCommits";
 import { useEventStream } from "../hooks/useEventStream";
 import { useRetrospectives } from "../hooks/useRetrospectives";
 import { useReview } from "../hooks/useReview";
+import { useSubagentTotals } from "../hooks/useSubagentTotals";
 import { sessionTotals } from "../lib/aggregate";
 import { clock, fmtTokens } from "../lib/format";
 import { buildTimeline, isEnded } from "../lib/timeline";
@@ -79,6 +80,7 @@ export const SessionDetail = ({ summary }: { summary: SessionSummary }) => {
   const review = useReview(summary.session_id);
   const retro = useRetrospectives(summary.session_id);
   const commits = useCommits(summary.session_id);
+  const { totals: subagentTotals } = useSubagentTotals(summary.session_id);
   const [tab, setTab] = useState<Tab>("turns");
   // A waterfall column click lands here: switch to the turns tab, then let
   // the effect below scroll the matching turn card into view once rendered.
@@ -115,6 +117,23 @@ export const SessionDetail = ({ summary }: { summary: SessionSummary }) => {
   // Event sums are the ground truth once loaded; the Server's token columns
   // undercount sessions that predate that migration.
   const totals = stream.events.length > 0 ? sessionTotals(stream.events) : null;
+  // The all-in figure: the session's own usage (same source as the Tokens
+  // row) plus every derived subagent session's spend, served by the
+  // /subagent-totals rollup. Hidden when the session has no children.
+  const subTotals =
+    subagentTotals !== null && subagentTotals.sessions > 0
+      ? {
+          input:
+            (totals?.inputTokens ?? summary.total_input_tokens) +
+            subagentTotals.input_tokens,
+          output:
+            (totals?.outputTokens ?? summary.total_output_tokens) +
+            subagentTotals.output_tokens,
+          cacheRead:
+            (totals?.cacheReadTokens ?? summary.total_cache_read_tokens) +
+            subagentTotals.cache_read_tokens,
+        }
+      : null;
   // v3 decision 32: per-turn token burn — the founding question ("where did
   // it go?") rendered as one stacked column per turn.
   const waterfall = useMemo(
@@ -249,6 +268,17 @@ export const SessionDetail = ({ summary }: { summary: SessionSummary }) => {
               : `${fmtTokens(summary.total_input_tokens)} in · ${fmtTokens(summary.total_output_tokens)} out · ${fmtTokens(summary.total_cache_read_tokens)} cache-read`}
           </dd>
         </div>
+        {subTotals !== null && subagentTotals !== null && (
+          <div>
+            <dt>Tokens incl. subagents</dt>
+            <dd className="mono">
+              {`${fmtTokens(subTotals.input)} in · ${fmtTokens(subTotals.output)} out · ${fmtTokens(subTotals.cacheRead)} cache-read`}
+              <span className="dim">
+                {` · ${subagentTotals.sessions} subagent${subagentTotals.sessions === 1 ? "" : "s"}: +${fmtTokens(subagentTotals.input_tokens)} in / +${fmtTokens(subagentTotals.output_tokens)} out`}
+              </span>
+            </dd>
+          </div>
+        )}
         {start && (
           <div className="wide">
             <dt>Environment</dt>

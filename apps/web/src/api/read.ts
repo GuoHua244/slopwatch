@@ -11,6 +11,7 @@ import type {
   SessionCommitRow,
   SessionSummary,
   StoredEvent,
+  SubagentTotals,
   TeamInfo,
   WeeklyReportRow,
 } from "./types";
@@ -24,6 +25,11 @@ export type Api = {
   listSessions(teamId?: string, userId?: string): Promise<SessionSummary[]>;
   /** Decision 8: incremental page of a session's events after sinceSeq. */
   eventsSince(sessionId: string, sinceSeq: number): Promise<StoredEvent[]>;
+  /**
+   * Token sums over the session's derived subagent sessions (every
+   * descendant), the session's own usage excluded.
+   */
+  subagentTotals(sessionId: string): Promise<SubagentTotals>;
   /**
    * v3 decision 34: the git commits one session's tool calls made.
    */
@@ -81,6 +87,12 @@ export const createApi = (
           auth(),
         )
       ).events,
+    subagentTotals: async (sessionId) =>
+      getJson<SubagentTotals>(
+        doFetch,
+        `/sessions/${encodeURIComponent(sessionId)}/subagent-totals`,
+        auth(),
+      ),
     listCommits: async (sessionId) =>
       (
         await getJson<{ commits: SessionCommitRow[] }>(

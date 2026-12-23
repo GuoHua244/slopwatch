@@ -151,6 +151,13 @@ const scriptedStore = (): Store & { calls: string[] } => {
     allEvents: async () => [],
     rawForEvents: async () => [],
     childRollups: async () => [],
+    subagentTotals: async () => ({
+      sessions: 0,
+      input_tokens: 0,
+      output_tokens: 0,
+      cache_read_tokens: 0,
+      cache_write_tokens: 0,
+    }),
     getLlmConfig: async () => null,
     setLlmConfig: async () => {},
     clearLlmConfig: async () => {},

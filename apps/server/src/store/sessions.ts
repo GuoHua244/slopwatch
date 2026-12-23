@@ -20,7 +20,7 @@ import {
 import { withTransaction, type PgCtx } from "./db";
 import { recomputeRollups, recomputeSessionWaste } from "./rollups";
 import { SESSION_COLUMNS, pgSessionRow } from "./rows";
-import type { Store } from "./types";
+import type { Store, SubagentTotals } from "./types";
 
 /** Raw rows nulled per pruneRaw sweep — bounds the per-run transaction size. */
 const PRUNE_RAW_BATCH = 200;
@@ -64,6 +64,7 @@ export const sessionMethods = (
   Store,
   | "appendEvents"
   | "listSessions"
+  | "subagentTotals"
   | "eventsSince"
   | "getAttachment"
   | "sessionOwner"
@@ -475,6 +476,34 @@ export const sessionMethods = (
         args,
       );
       return rows.map((r) => pgSessionRow(r));
+    },
+
+    async subagentTotals(sessionId): Promise<SubagentTotals> {
+      // Recursive walk over the parent link — every descendant, depth
+      // unbounded, so a subagent spawning a subagent still rolls up. The
+      // parent's own row is never in the tree, its usage stays excluded.
+      const { rows } = await pool.query(
+        `WITH RECURSIVE tree AS (
+           SELECT session_id FROM sessions WHERE parent_session_id = $1
+           UNION ALL
+           SELECT s.session_id FROM sessions s
+           JOIN tree t ON s.parent_session_id = t.session_id)
+         SELECT COUNT(*)::int AS sessions,
+                COALESCE(SUM(total_input_tokens), 0)       AS input_tokens,
+                COALESCE(SUM(total_output_tokens), 0)      AS output_tokens,
+                COALESCE(SUM(total_cache_read_tokens), 0)  AS cache_read_tokens,
+                COALESCE(SUM(total_cache_write_tokens), 0) AS cache_write_tokens
+         FROM sessions WHERE session_id IN (SELECT session_id FROM tree)`,
+        [sessionId],
+      );
+      const r = rows[0]!;
+      return {
+        sessions: Number(r.sessions),
+        input_tokens: Number(r.input_tokens ?? 0),
+        output_tokens: Number(r.output_tokens ?? 0),
+        cache_read_tokens: Number(r.cache_read_tokens ?? 0),
+        cache_write_tokens: Number(r.cache_write_tokens ?? 0),
+      };
     },
 
     async eventsSince(sessionId, sinceSeq) {

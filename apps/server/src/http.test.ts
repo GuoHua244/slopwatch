@@ -188,6 +188,13 @@ const refusingStore = (): Store => ({
   allEvents: async () => [],
   rawForEvents: async () => [],
   childRollups: async () => [],
+  subagentTotals: async () => ({
+    sessions: 0,
+    input_tokens: 0,
+    output_tokens: 0,
+    cache_read_tokens: 0,
+    cache_write_tokens: 0,
+  }),
   getLlmConfig: async () => null,
   setLlmConfig: async () => {},
   clearLlmConfig: async () => {},
@@ -495,6 +502,137 @@ describe.skipIf(!dbTests())("events endpoint against Postgres", () => {
   test("healthz", async () => {
     const res = await app().fetch(new Request("http://x/healthz"));
     expect(res.status).toBe(200);
+  });
+
+  test("cleanup", async () => {
+    if (store) await store.close();
+  });
+});
+
+describe.skipIf(!dbTests())("subagent-totals endpoint against Postgres", () => {
+  let dbApp: App | undefined;
+  let foreignApp: App | undefined;
+  let store: Store | undefined;
+  const ensure = async () => {
+    if (store) return;
+    const { createPgStore } = await import("./store");
+    store = createPgStore(testDsn());
+    await store.migrate();
+    dbApp = createApp({ tokens: new Map([["tok-alice", "alice"]]), store });
+    foreignApp = createApp({ tokens: new Map([["tok-bob", "bob"]]), store });
+  };
+
+  const start = (sessionId: string, parentSessionId?: string) => ({
+    ...sessionStart(),
+    session_id: sessionId,
+    ...(parentSessionId ? { parent_session_id: parentSessionId } : {}),
+  });
+  const usage = (
+    base: ReturnType<typeof sessionStart>,
+    tokens: {
+      input_tokens: number;
+      output_tokens: number;
+      cache_read_tokens: number;
+    },
+  ): NormalEvent => ({
+    ...base,
+    kind: "model_request",
+    provider: "p",
+    model: "m",
+    duration_ms: 5,
+    usage: tokens,
+    occurred_at: new Date().toISOString(),
+  });
+
+  test("sums every descendant's usage, the parent's own excluded", async () => {
+    await ensure();
+    // unique per run — the test database persists between runs
+    const suffix = crypto.randomUUID().slice(0, 8);
+    const parent = `sess_subtot-p-${suffix}`;
+    const child = `sess_subtot-c-${suffix}`;
+    const grandchild = `sess_subtot-g-${suffix}`;
+    await post(
+      dbApp!,
+      {
+        schema_version: SCHEMA_VERSION,
+        events: [
+          start(parent),
+          usage(start(parent), {
+            input_tokens: 1000,
+            output_tokens: 500,
+            cache_read_tokens: 100,
+          }),
+          start(child, parent),
+          usage(start(child, parent), {
+            input_tokens: 100,
+            output_tokens: 50,
+            cache_read_tokens: 10,
+          }),
+          start(grandchild, child),
+          usage(start(grandchild, child), {
+            input_tokens: 30,
+            output_tokens: 20,
+            cache_read_tokens: 5,
+          }),
+        ],
+      },
+      "tok-alice",
+    );
+
+    const res = await dbApp!.fetch(
+      new Request(`http://x/sessions/${parent}/subagent-totals`, {
+        headers: { authorization: "Bearer tok-alice" },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      session_id: parent,
+      sessions: 2,
+      input_tokens: 130,
+      output_tokens: 70,
+      cache_read_tokens: 15,
+      cache_write_tokens: 0,
+    });
+  });
+
+  test("a session with no children answers all zeros", async () => {
+    await ensure();
+    const childless = `sess_subtot-solo-${crypto.randomUUID().slice(0, 8)}`;
+    await post(
+      dbApp!,
+      { schema_version: SCHEMA_VERSION, events: [start(childless)] },
+      "tok-alice",
+    );
+    const res = await dbApp!.fetch(
+      new Request(`http://x/sessions/${childless}/subagent-totals`, {
+        headers: { authorization: "Bearer tok-alice" },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      session_id: childless,
+      sessions: 0,
+      input_tokens: 0,
+      output_tokens: 0,
+      cache_read_tokens: 0,
+      cache_write_tokens: 0,
+    });
+  });
+
+  test("a foreign reader gets 404, existence never leaks", async () => {
+    await ensure();
+    const parent = `sess_subtot-f-${crypto.randomUUID().slice(0, 8)}`;
+    await post(
+      dbApp!,
+      { schema_version: SCHEMA_VERSION, events: [start(parent)] },
+      "tok-alice",
+    );
+    const res = await foreignApp!.fetch(
+      new Request(`http://x/sessions/${parent}/subagent-totals`, {
+        headers: { authorization: "Bearer tok-bob" },
+      }),
+    );
+    expect(res.status).toBe(404);
   });
 
   test("cleanup", async () => {

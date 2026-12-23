@@ -25,6 +25,19 @@ export type SessionSummary = {
 /** One entry of GET /sessions/:id/events — a NormalEvent plus its seq. */
 export type StoredEvent = { event_seq: number; event: NormalEvent };
 
+/**
+ * GET /sessions/:id/subagent-totals — token sums over the session's derived
+ * subagent sessions (every descendant), the session's own usage excluded.
+ * `sessions` is the descendant count.
+ */
+export type SubagentTotals = {
+  sessions: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+};
+
 /** The accountability marker (decision 10): one review per session. */
 export type ReviewRow = {
   session_id: string;
