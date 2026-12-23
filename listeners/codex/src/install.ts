@@ -9,8 +9,10 @@
  *
  * Handlers run only after the user trusts them in the Codex TUI ("Hooks
  * need review" appears at the next session start) — the installer prints
- * that step. SessionEnd is clamped to 3s by Codex (default 1s), so our
- * SessionEnd entry pins timeout: 3; the other events get 10.
+ * that step. Any change to the command (this file's form included) changes
+ * that hook's trust hash, so it has to be trusted again. SessionEnd is
+ * clamped to 3s by Codex (default 1s), so our SessionEnd entry pins
+ * timeout: 3; the other events get 10.
  *
  * Usage: bun install.ts [--dir <project>] [--server-url U] [--token <bearer>]
  */
@@ -47,39 +49,64 @@ export type HookEntry = {
   }[];
 };
 
-/** The command line our hook script is invoked with. Codex runs the string
- * through `%COMSPEC% /C` on Windows and `$SHELL -lc` elsewhere, so the bun
- * path must be quoted when it contains spaces. `serverUrl`/`token` are
- * optional: the `slopwatch install` CLI omits them and the hook reads
+/** The shell Codex hands a hook command line to: PowerShell on Windows
+ * (measured 0.179.0-alpha.5.1 — the hook's parent is `pwsh.exe`), the login
+ * shell elsewhere. */
+export type HookShell = "powershell" | "posix";
+
+export const defaultHookShell = (): HookShell =>
+  process.platform === "win32" ? "powershell" : "posix";
+
+/** PowerShell single-quoted string: everything literal, `'` doubled. */
+const psQuote = (value: string): string => `'${value.replaceAll("'", "''")}'`;
+
+/**
+ * The command line our hook script is invoked with. PowerShell parses a line
+ * that opens with a quoted path as a string *expression* — the command never
+ * runs, the hook just reports Failed — so the Windows form leads with the
+ * call operator `&` and single-quotes the paths (bare backslashes: PowerShell
+ * does not unescape the `\\` that JSON.stringify emits). Elsewhere the paths
+ * stay JSON-quoted for `$SHELL -lc`. `serverUrl`/`token` are optional: the
+ * `slopwatch install` CLI omits them and the hook reads
  * `~/.slopwatch/config.json` at fire time (the standalone script below
- * still embeds them for a self-contained smoke setup). */
+ * still embeds them for a self-contained smoke setup).
+ */
 export const slopwatchHookCommand = (opts: {
   bunPath: string;
   hookScriptPath: string;
   serverUrl?: string;
   token?: string;
-}): string =>
-  [
-    JSON.stringify(opts.bunPath),
-    JSON.stringify(opts.hookScriptPath),
-    ...(opts.serverUrl ? ["--server-url", opts.serverUrl] : []),
-    ...(opts.token ? ["--token", opts.token] : []),
+  shell?: HookShell;
+}): string => {
+  const shell = opts.shell ?? defaultHookShell();
+  const q = shell === "powershell" ? psQuote : JSON.stringify;
+  return [
+    ...(shell === "powershell" ? ["&"] : []),
+    q(opts.bunPath),
+    q(opts.hookScriptPath),
+    ...(opts.serverUrl ? ["--server-url", q(opts.serverUrl)] : []),
+    ...(opts.token ? ["--token", q(opts.token)] : []),
   ].join(" ");
+};
 
 /** Does this hooks entry point at our hook script? */
 export const isOurEntry = (entry: unknown, hookScriptPath: string): boolean => {
   if (typeof entry !== "object" || entry === null) return false;
   const hooks = (entry as { hooks?: unknown }).hooks;
   if (!Array.isArray(hooks)) return false;
-  // the command embeds the script path quoted, so match the quoted form too
-  const quoted = JSON.stringify(hookScriptPath);
+  // the command embeds the script path quoted in whichever form its installer
+  // wrote (PowerShell, or JSON-quoted by releases before the PowerShell form)
+  const forms = [
+    hookScriptPath,
+    JSON.stringify(hookScriptPath),
+    psQuote(hookScriptPath),
+  ];
   return hooks.some(
     (h) =>
       typeof h === "object" &&
       h !== null &&
       typeof (h as { command?: unknown }).command === "string" &&
-      ((h as { command: string }).command.includes(hookScriptPath) ||
-        (h as { command: string }).command.includes(quoted)),
+      forms.some((form) => (h as { command: string }).command.includes(form)),
   );
 };
 

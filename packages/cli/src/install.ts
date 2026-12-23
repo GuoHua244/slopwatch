@@ -25,6 +25,7 @@ import {
 import {
   defaultHookScriptPath as codexHookScriptPath,
   mergeHookConfig as mergeCodexHooks,
+  slopwatchHookCommand as codexHookCommand,
 } from "@slopwatch/listener-codex/install";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -244,10 +245,9 @@ const wireHosts = (opts: InstallOptions, lines: string[]): void => {
       lines.push("codex: not detected — skipped");
     } else {
       const hookScriptPath = codexHookScriptPath();
-      const command = [
-        JSON.stringify(bunPath),
-        JSON.stringify(hookScriptPath),
-      ].join(" ");
+      // one command builder for the CLI and the standalone installer — the
+      // Windows form must be PowerShell-parseable (see slopwatchHookCommand)
+      const command = codexHookCommand({ bunPath, hookScriptPath });
       const hooksPath = opts.dir
         ? codexProjectHooksPath(opts.dir)
         : codexUserHooksPath(home);

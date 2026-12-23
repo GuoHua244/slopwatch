@@ -11,6 +11,7 @@ const scriptPath = defaultHookScriptPath();
 const command = slopwatchHookCommand({
   bunPath: "C:\\Tools\\bun.exe",
   hookScriptPath: scriptPath,
+  shell: "powershell",
 });
 
 describe("codex install mergeHookConfig", () => {
@@ -30,10 +31,10 @@ describe("codex install mergeHookConfig", () => {
       }[];
       expect(entries.length).toBe(1);
       expect(entries[0]!.matcher).toBe("");
-      // the command embeds the script path JSON-quoted (backslashes escaped)
-      expect(entries[0]!.hooks[0]!.command).toContain(
-        JSON.stringify(scriptPath),
-      );
+      // PowerShell form: the call operator leads, the path is single-quoted
+      const cmd = entries[0]!.hooks[0]!.command;
+      expect(cmd.startsWith("& '")).toBe(true);
+      expect(cmd).toContain(`'${scriptPath}'`);
       expect(entries[0]!.hooks[0]!.statusMessage).toBe("slopwatch capture");
     }
     // codex clamps SessionEnd hooks to 3s — our entry stays inside the clamp
@@ -88,15 +89,53 @@ describe("codex install mergeHookConfig", () => {
     ]);
   });
 
-  test("quotes the bun path so cmd.exe resolves a spaced path", () => {
+  test("re-installing over the pre-PowerShell form replaces it", () => {
+    // releases before the PowerShell form wrote the paths JSON-quoted
+    const legacy = [
+      JSON.stringify("C:\\Tools\\bun.exe"),
+      JSON.stringify(scriptPath),
+    ].join(" ");
+    const upgraded = mergeHookConfig(
+      mergeHookConfig(undefined, legacy, scriptPath),
+      command,
+      scriptPath,
+    );
+    expect(JSON.stringify(upgraded)).toBe(
+      JSON.stringify(mergeHookConfig(undefined, command, scriptPath)),
+    );
+  });
+
+  test("PowerShell form: call operator, single-quoted spaced paths", () => {
     const spaced = slopwatchHookCommand({
       bunPath: "C:\\Program Files\\Bun\\bun.exe",
       hookScriptPath: "D:\\my tools\\hook.ts",
+      serverUrl: "http://localhost:8787",
+      token: "tok-1",
+      shell: "powershell",
     });
-    // JSON.stringify quoting: codex JSON-parses the config, so cmd.exe sees
-    // the real spaced path at fire time
-    expect(spaced).toContain(JSON.stringify("C:\\Program Files\\Bun\\bun.exe"));
-    expect(spaced).toContain(JSON.stringify("D:\\my tools\\hook.ts"));
+    // PowerShell reads a leading quoted path as a string expression — only
+    // `&` makes it a command — and takes backslashes bare, not JSON-escaped
+    expect(spaced).toBe(
+      "& 'C:\\Program Files\\Bun\\bun.exe' 'D:\\my tools\\hook.ts' --server-url 'http://localhost:8787' --token 'tok-1'",
+    );
+  });
+
+  test("a single quote inside a path is doubled", () => {
+    const quoted = slopwatchHookCommand({
+      bunPath: "C:\\Tools\\bun.exe",
+      hookScriptPath: "D:\\it's\\hook.ts",
+      shell: "powershell",
+    });
+    expect(quoted).toContain("'D:\\it''s\\hook.ts'");
+  });
+
+  test("posix form is unchanged: JSON-quoted paths, no call operator", () => {
+    const posix = slopwatchHookCommand({
+      bunPath: "/usr/local/bin/bun",
+      hookScriptPath: "/opt/my tools/hook.ts",
+      shell: "posix",
+    });
+    expect(posix).toBe('"/usr/local/bin/bun" "/opt/my tools/hook.ts"');
   });
 });
 
@@ -146,5 +185,13 @@ describe("codex install isOurEntry", () => {
     expect(isOurEntry(entry, "C:\\other\\hook.ts")).toBe(false);
     expect(isOurEntry(null, scriptPath)).toBe(false);
     expect(isOurEntry({ hooks: "nope" }, scriptPath)).toBe(false);
+  });
+
+  test("matches the PowerShell form", () => {
+    const entry = {
+      matcher: "",
+      hooks: [{ type: "command", command }],
+    };
+    expect(isOurEntry(entry, scriptPath)).toBe(true);
   });
 });

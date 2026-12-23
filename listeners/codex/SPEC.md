@@ -18,17 +18,26 @@ openai/codex `rust-v0.147.0` source.
 - Spawn trigger: the Codex hooks system (`hooks` feature, stable and
   default-on since ≤ 0.147.0, Windows supported). `slopwatch install` merges
   command handlers into `~/.codex/hooks.json` (user scope) or
-  `<dir>/.codex/hooks.json` (project scope). Hook payloads arrive as JSON on
-  **stdin**, snake_case, and carry exactly what the spawner needs:
-  `session_id` (thread uuid), `transcript_path` (absolute rollout path),
-  `cwd`, `hook_event_name`.
+  `<dir>/.codex/hooks.json` (project scope). Codex hands the command line to
+  a shell — PowerShell on Windows (measured 0.179.0-alpha.5.1: the hook's
+  parent is `pwsh.exe`; earlier builds used `%COMSPEC% /C`), `$SHELL -lc`
+  elsewhere — so the Windows form leads with the call operator `&` and
+  single-quotes the paths: a line that opens with a quoted path is a string
+  expression to PowerShell and the hook only reports `Failed`. Hook payloads
+  arrive as JSON on **stdin**, snake_case, and carry exactly what the spawner
+  needs: `session_id` (thread uuid), `transcript_path` (absolute rollout
+  path), `cwd`, `hook_event_name` (plus `model`, `permission_mode`, and
+  `source` on SessionStart).
 - Wired events: `SessionStart`, `UserPromptSubmit`, `PostToolUse`, `Stop`
   (turn complete — re-spawn keep-alive), `SessionEnd` (graceful stop).
   The earlier capture-surface survey called the hooks system flag-gated and
   Windows-excluded; that was stale — measured 0.147.0 ships it stable and the
   survey's own `notify` fallback is not needed.
-- Trust: handlers run only after the user approves them in the Codex TUI
-  ("Hooks need review" → trust). `slopwatch install` prints that step.
+- Trust: handlers run only once their trust hash is persisted; untrusted
+  handlers are skipped silently. The hash covers the handler's command, so
+  every change to the command form (the PowerShell form included) needs a
+  fresh approval in the Codex TUI ("Hooks need review" → trust) — the
+  Desktop app has no review UI. `slopwatch install` prints that step.
 
 ## Rollout format → events
 
