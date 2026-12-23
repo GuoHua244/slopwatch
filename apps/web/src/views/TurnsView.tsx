@@ -24,8 +24,8 @@ const usage = (
   outTokens?: number,
   cacheReadTokens = 0,
 ): string =>
-  `${fmtTokens(inTokens ?? 0)}in/${fmtTokens(outTokens ?? 0)}out${
-    cacheReadTokens > 0 ? `/${fmtTokens(cacheReadTokens)}crd` : ""
+  `${fmtTokens(inTokens ?? 0)} in / ${fmtTokens(outTokens ?? 0)} out${
+    cacheReadTokens > 0 ? ` / ${fmtTokens(cacheReadTokens)} cache-read` : ""
   }`;
 
 /** Stable React keys: the listener's request id when present, else the
@@ -188,7 +188,7 @@ const Markdown = ({
  * image-only or file-only inputs — append as trailing strips. */
 const UserMessageContent = ({
   sessionId,
-  text,
+  text: rawText,
   images,
   files,
   onOpen,
@@ -199,6 +199,12 @@ const UserMessageContent = ({
   files?: TurnFileRef[];
   onOpen: (src: string, title: string) => void;
 }) => {
+  // Listener transport wrappers are packaging, not content — the tags leak
+  // into the product view as literal noise. Raw fidelity stays available in
+  // the Raw events tab, which renders the event untouched.
+  const text = rawText
+    .replace(/<\/?system-reminder[^>]*>/g, "")
+    .replace(/<\/?(?:untrusted_objective|goal)>/g, "");
   const refFor = (n: number): TurnImageRef | undefined =>
     images?.find((img) => img.n === n);
   const fileRefFor = (n: number): TurnFileRef | undefined =>
@@ -516,7 +522,9 @@ export const TurnsView = ({
         />
       )}
       {turns.map((turn) => (
-        <article key={turn.turnId} className="turn">
+        // data-turn-id is the waterfall's click-through anchor: a column
+        // click scrolls the matching card into view.
+        <article key={turn.turnId} className="turn" data-turn-id={turn.turnId}>
           <header className="turn-head">
             <span className="turn-id">{shortId(turn.turnId)}</span>
             <span className="meta">

@@ -329,7 +329,14 @@ export const AdminSettingsPanel = ({ api, refreshKey, refresh }: Props) => {
         <section className="settings-card">
           <div className="card-head">
             <h3 className="card-title">Anomaly alerts</h3>
-            <span className={`settings-status ${alertsLive ? "live" : "off"}`}>
+            <span
+              className={`settings-status ${alertsLive ? "live" : "off"}`}
+              title={
+                alertsLive
+                  ? "At least one threshold is set and the webhook is enabled"
+                  : "Both thresholds empty (or the webhook off) — nothing will fire"
+              }
+            >
               {alertsLive ? "Armed" : "Off"}
             </span>
           </div>
@@ -337,30 +344,45 @@ export const AdminSettingsPanel = ({ api, refreshKey, refresh }: Props) => {
             Push a chat message when something looks off: a session burning
             tokens with zero tool calls at all, or one user's hourly burn
             crossing a ceiling. Findings are audited and fire once per session
-            or hour; empty or 0 keeps a check off.
+            or hour. Leave a threshold empty or 0 to keep that check off.
           </p>
+          {!webhookLive && (
+            <p className="card-lede warn">
+              Alerts are delivered through the Session notifications webhook
+              above — it is not active right now, so nothing would be delivered
+              until you configure and enable it.
+            </p>
+          )}
           <form className="settings-form" onSubmit={saveAlerts}>
             <label className="field">
-              <span>Zero-tool session burn ≥ (tokens)</span>
+              <span>Zero-tool session burn (tokens)</span>
               <input
                 type="number"
                 min={0}
                 step={1}
-                placeholder="off"
+                placeholder="e.g. 1,000,000"
+                title="Fires when one session's total burn crosses this with no tool call made"
                 value={zeroToolAlert}
                 onChange={(e) => setZeroToolDraft(e.target.value)}
               />
+              <span className="field-hint">
+                a session spent this much without a single tool call
+              </span>
             </label>
             <label className="field">
-              <span>Hourly burn per user ≥ (tokens)</span>
+              <span>Hourly burn per user (tokens)</span>
               <input
                 type="number"
                 min={0}
                 step={1}
-                placeholder="off"
+                placeholder="e.g. 20,000,000"
+                title="Fires when one user's burn in one hour crosses this"
                 value={hourlyAlert}
                 onChange={(e) => setHourlyDraft(e.target.value)}
               />
+              <span className="field-hint">
+                one user's burn in a single hour
+              </span>
             </label>
             <div className="field actions">
               <button className="primary" type="submit">

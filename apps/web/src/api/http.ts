@@ -17,6 +17,13 @@ export type FetchLike = (
 export const REQUEST_TIMEOUT_MS = 10_000;
 
 /**
+ * Ceiling for the one endpoint that legitimately runs long: the weekly
+ * report is a synchronous LLM call, and the server allows it five minutes
+ * to first byte. A 10s abort here would kill every real generation.
+ */
+export const GENERATE_TIMEOUT_MS = 330_000;
+
+/**
  * The default doFetch: the global fetch with a 10s abort timeout attached.
  * Injected test fetches bypass this wrapper entirely (factories take the
  * stub directly), so stubs see exactly the init the caller built.

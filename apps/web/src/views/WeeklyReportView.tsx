@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { createApi, type WeeklyReportRow } from "../api";
-import { errorMessage } from "../lib/format";
+import { errorMessage, fmtTokens } from "../lib/format";
 import { ErrorBanner } from "./admin-shared";
 
 /** The window's last UTC day — until_day is the exclusive end. */
@@ -26,7 +26,7 @@ const ReportCard = ({ report }: { report: WeeklyReportRow }) => (
       <span className="dim" style={{ fontSize: "12px" }}>
         {report.model ?? ""}
         {report.result !== null &&
-          ` · ${fmtNum(report.input_tokens)} in / ${fmtNum(report.output_tokens)} out`}
+          ` · ${fmtTokens(report.input_tokens ?? 0)} in / ${fmtTokens(report.output_tokens ?? 0)} out (the generation call itself)`}
         {" · "}
         {stamp(report.created_at)} · by {report.requested_by}
       </span>
@@ -44,9 +44,6 @@ const ReportCard = ({ report }: { report: WeeklyReportRow }) => (
 );
 
 const stamp = (iso: string): string => iso.slice(0, 16).replace("T", " ");
-
-const fmtNum = (n: number | null): string =>
-  n === null ? "?" : n.toLocaleString();
 
 /**
  * v3 decision 36: the team weekly report — an admin pull, not a cron. One
@@ -93,11 +90,14 @@ export const WeeklyReportView = () => {
   };
 
   return (
-    <section className="panel-card">
+    <section className="panel-card weekly-panel">
       <div className="card-head">
-        <h3 className="card-title">Weekly report</h3>
-        <span className="dim" style={{ fontSize: "12px" }}>
-          the trailing 7 UTC days, critiqued with your own LLM key
+        <h3 className="card-title">Reports</h3>
+        <span className="dim weekly-hint">
+          One run rolls up the trailing 7 UTC days — where the tokens went, what
+          looked wasteful, which commits shipped — and drafts the analysis with
+          the LLM credentials on your Me page. One LLM call; usually under a
+          minute.
         </span>
         <button
           className="primary"
@@ -105,12 +105,25 @@ export const WeeklyReportView = () => {
           title="Runs one LLM call on your credentials; may take a minute"
           onClick={generate}
         >
-          {generating ? "Generating…" : "Generate"}
+          {generating ? "Generating…" : "Generate report"}
         </button>
       </div>
+      {generating && (
+        <p className="dim weekly-pending">
+          Working — the run assembles the week's facts first, then waits for the
+          model. Keep this tab open.
+        </p>
+      )}
       <ErrorBanner message={loadError ?? actionError} />
       {reports !== null && reports.length === 0 && (
-        <p className="dim">No reports yet — generate the first one.</p>
+        <div className="weekly-empty">
+          <p>No reports yet — generate the first one.</p>
+          <p className="dim">
+            A report cites its numbers: top spenders by name, the sessions that
+            burned the most, failed and repeated-call waste, and the commits the
+            agents shipped this week.
+          </p>
+        </div>
       )}
       {reports?.slice(0, 5).map((report) => (
         <ReportCard key={report.id} report={report} />

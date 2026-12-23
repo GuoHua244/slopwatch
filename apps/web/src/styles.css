@@ -12,7 +12,7 @@
   --line: #243040;
   --line-soft: #1d2632;
   --text: #dce4ef;
-  --dim: #8b97a6;
+  --dim: #97a3b2;
   --faint: #647182;
   --accent: #47c78e;
   --accent-soft: color-mix(in srgb, var(--accent) 40%, var(--line));
@@ -158,6 +158,9 @@ header {
   gap: 2px;
 }
 .menu a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
   color: var(--dim);
@@ -176,6 +179,19 @@ header {
 .menu a.active {
   color: var(--text);
   background: var(--accent-wash);
+}
+/* The "new" badge on a nav item: a whisper, not a billboard — it retires
+   once the feature is no longer news. */
+.nav-new {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  line-height: 1.4;
 }
 .live-pill {
   margin-left: auto;
@@ -229,6 +245,21 @@ header {
   border-color: var(--accent-soft);
   background: var(--panel-2);
   text-decoration: none;
+}
+/* The header's feedback entry: a quiet ghost pill — it sits among the nav
+   pills instead of reading as a bare underlined text link. */
+button.nav-feedback {
+  background: none;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  padding: 5px 14px;
+  color: var(--dim);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+button.nav-feedback:hover {
+  color: var(--text);
+  background: var(--panel-2);
 }
 .avatar {
   width: 25px;
@@ -1200,7 +1231,8 @@ ul.sessions ul.sessions.sub {
 }
 /* a flat zero line deserves a whisper, not a stroke */
 .spark-flat polyline {
-  opacity: 0.3;
+  /* still a whisper — but one a screenshot can capture */
+  opacity: 0.45;
 }
 .cell-clamp {
   display: -webkit-box;
@@ -1347,6 +1379,15 @@ ul.sessions ul.sessions.sub {
 .settings-card .card-head {
   margin-bottom: 2px;
 }
+/* A soft heads-up between lede and form: amber, not error-red — the config
+   still saves, it just won't go anywhere until the dependency is fixed. */
+.card-lede.warn {
+  color: #e0b45c;
+  background: color-mix(in srgb, #e0b45c 8%, transparent);
+  border: 1px solid color-mix(in srgb, #e0b45c 30%, transparent);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+}
 .settings-status {
   margin-left: auto;
   font-size: 11.5px;
@@ -1402,12 +1443,23 @@ ul.sessions ul.sessions.sub {
   padding: 6px 0;
   font-size: 13px;
 }
+/* The label span above is uppercase-micropatterned; the helper line under an
+   input reads as a sentence instead. */
+.settings-form .field .field-hint {
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0.2px;
+}
 .settings-form .field.actions {
   flex-direction: row;
   gap: 8px;
+  /* one Save row under the fields, left-aligned — every card same pattern */
+  grid-column: 1 / -1;
 }
 .settings-form input[type="number"] {
-  width: 120px;
+  width: 150px;
 }
 
 /* --- me --- */
@@ -2549,10 +2601,25 @@ ul.sessions ul.sessions.sub {
 .waterfall {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
+  gap: 4px;
   height: 132px;
   padding: 2px 0;
   overflow-x: auto;
+  position: relative;
+  /* few-column sessions center their capped columns instead of hugging the
+     left edge with a dead right half */
+  justify-content: center;
+}
+/* the baseline every column stands on — tick row (12px) + gap (3px) above
+   the strip's bottom edge */
+.waterfall::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 15px;
+  height: 1px;
+  background: var(--line);
 }
 .wf-col {
   display: flex;
@@ -2560,25 +2627,61 @@ ul.sessions ul.sessions.sub {
   justify-content: flex-end;
   align-items: center;
   gap: 3px;
-  flex: 1 0 14px;
+  flex: 1 1 14px;
   min-width: 14px;
+  position: relative;
   height: 100%;
+}
+/* focus contrast: while the cursor is on the strip, the un-hovered columns
+   step back a touch */
+.waterfall:hover .wf-col:not(:hover) .wf-stack {
+  opacity: 0.55;
+}
+.waterfall:hover .wf-col:not(:hover) .wf-peak {
+  opacity: 0.55;
 }
 .wf-stack {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   width: 100%;
-  min-height: 2px;
-  border-radius: 2px;
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
   overflow: hidden;
   background: color-mix(in srgb, var(--line-soft) 55%, transparent);
+}
+/* a hairline notch between stacked kinds — boundaries read without hover */
+.wf-seg:not(:first-child) {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent);
+}
+/* The tallest column wears its value — "tallest = biggest burn" anchored
+   to a concrete number. Bottom offset: tick row (12px) + gap (3px) + 4px. */
+.wf-peak {
+  position: absolute;
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--dim);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* A clickable column: the hover state is the affordance — the strip lights
+   the hovered turn and the cursor says "this opens something". */
+.wf-col.openable {
+  cursor: pointer;
+}
+.wf-col.openable:hover .wf-stack {
+  /* neutral ring: an accent-colored one reads as a fifth segment on slivers */
+  outline: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
+  filter: brightness(1.18);
 }
 .wf-seg {
   width: 100%;
 }
 .wf-in {
-  background: #4a7dab;
+  /* deliberately a step lighter than cache-read: the two blues sit side by
+     side in every legend and must read apart at 9px dot size */
+  background: #5e94cc;
 }
 .wf-cache-read {
   background: #35597c;
@@ -2596,8 +2699,110 @@ ul.sessions ul.sessions.sub {
 .wf-tick {
   font-size: 9.5px;
   color: var(--dim);
-  line-height: 1;
+  line-height: 12px;
+  height: 12px;
+  overflow: hidden;
+  max-width: 100%;
   user-select: none;
+}
+/* The hover card for one column — the app-owned dark tooltip (the native
+   title bubble is light-on-dark hostile). Portalled to <body> so the
+   strip's own scroll can never clip it; the anchor carries the position. */
+.tip-anchor {
+  position: fixed;
+  pointer-events: none;
+  z-index: 100;
+}
+.wf-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 150px;
+  max-width: 280px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  /* tight shadow: a 40px blur halo reads as fog between card and column */
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.65);
+  font-size: 12px;
+}
+.wf-tip-label {
+  color: var(--dim);
+  font-size: 10.5px;
+  line-height: 1.4;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.wf-tip-total {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  font-size: 13px;
+}
+.wf-tip-total::after {
+  content: " total";
+  color: var(--faint);
+  font-weight: 400;
+  font-size: 10.5px;
+}
+.wf-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+}
+.wf-tip-row .wf-dot {
+  width: 8px;
+  height: 8px;
+}
+.wf-tip-hint {
+  margin-top: 2px;
+  padding-top: 7px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  color: var(--faint);
+  font-size: 10.5px;
+}
+/* The strip's legend: the color code plus each kind's session total, so the
+   chart reads without hovering. */
+.wf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.wf-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wf-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex: none;
+}
+.wf-dot.wf-in {
+  /* deliberately a step lighter than cache-read: the two blues sit side by
+     side in every legend and must read apart at 9px dot size */
+  background: #5e94cc;
+}
+.wf-dot.wf-cache-read {
+  background: #35597c;
+}
+.wf-dot.wf-cache-write {
+  background: #7c5caf;
+}
+.wf-dot.wf-out {
+  background: var(--accent);
 }
 
 /* --- v3 decision 34: the session's commits panel --- */
@@ -2624,13 +2829,49 @@ ul.sessions ul.sessions.sub {
   color: var(--text);
   overflow-wrap: anywhere;
 }
+/* A commit whose message never made it into the event stream — a known data
+   gap, styled as such instead of reading like a rendering bug. */
+.commit-subject.missing {
+  color: var(--faint);
+  font-style: italic;
+}
 .commit-time {
   margin-left: auto;
   font-size: 11.5px;
   color: var(--dim);
 }
 
-/* --- v3 decision 35: the model comparison view --- */
+/* --- v3 decision 35: the model comparison view ---
+   One comparison table (metric | A | B | ratio) reads the delta directly;
+   the per-model spark cards carry each side's identity color. */
+.compare-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 16px 0 10px;
+}
+.compare-head .compare-model {
+  font-size: 16px;
+  font-weight: 650;
+}
+.compare-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cmp-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.cmp-dot.a {
+  background: var(--accent);
+}
+.cmp-dot.b {
+  background: #4a7dab;
+}
 .compare-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -2644,8 +2885,8 @@ ul.sessions ul.sessions.sub {
   padding: 16px 20px;
 }
 .compare-model {
-  margin: 0 0 10px;
-  font-size: 15px;
+  margin: 0;
+  font-size: 14px;
   font-weight: 650;
   color: var(--text);
   overflow-wrap: anywhere;
@@ -2655,25 +2896,64 @@ ul.sessions ul.sessions.sub {
   border-collapse: collapse;
   font-size: 13px;
 }
-.compare-table th {
+.compare-table thead th {
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  border-bottom: 1px solid var(--line-soft);
+  padding: 8px 12px;
+  text-align: left;
+  max-width: 200px;
+  overflow-wrap: anywhere;
+}
+.compare-table tbody th {
   text-align: left;
   color: var(--dim);
   font-weight: 500;
-  padding: 4px 0;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line-soft);
 }
 .compare-table td {
   text-align: right;
-  padding: 4px 0;
+  padding: 7px 12px;
   font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--line-soft);
+}
+.compare-table tbody tr:last-child th,
+.compare-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.compare-table thead th.num,
+.compare-table td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.compare-table td.unpriced,
+.unpriced {
+  color: var(--faint);
+}
+.cmp-delta {
+  display: inline-block;
+  min-width: 44px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 12px;
 }
 .compare-spark {
   display: block;
-  margin: 10px 0 4px;
+  margin: 12px 0 4px;
 }
 .compare-spark polyline {
   fill: none;
   stroke: var(--accent);
   stroke-width: 1.5;
+}
+.compare-spark.spark-b polyline {
+  stroke: #4a7dab;
 }
 .compare-note {
   margin: 2px 0 0;
@@ -2682,8 +2962,32 @@ ul.sessions ul.sessions.sub {
 .compare-lede {
   font-size: 12px;
 }
+.compare-all {
+  margin-top: 6px;
+}
 
 /* --- v3 decision 36: the weekly report panel --- */
+.weekly-hint {
+  font-size: 12px;
+  max-width: 560px;
+  line-height: 1.5;
+}
+.weekly-pending {
+  font-size: 12px;
+  margin: 10px 0 0;
+}
+.weekly-empty {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  margin-top: 12px;
+}
+.weekly-empty p {
+  margin: 0 0 6px;
+}
+.weekly-empty p:last-child {
+  margin-bottom: 0;
+}
 .weekly-card {
   border-top: 1px solid var(--line-soft);
   margin-top: 10px;

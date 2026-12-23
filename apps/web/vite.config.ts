@@ -11,6 +11,7 @@ export default defineConfig({
       "/sessions": "http://localhost:8787",
       "/healthz": "http://localhost:8787",
       "/rollups": "http://localhost:8787",
+      "/team-weekly": "http://localhost:8787",
       "/teams": "http://localhost:8787",
       "/me": "http://localhost:8787",
       "/feedback": "http://localhost:8787",

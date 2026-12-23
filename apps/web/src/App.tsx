@@ -135,13 +135,15 @@ const Dashboard = ({
         ? userId
           ? "Developer"
           : "Leaderboard"
-        : route === "compare"
-          ? "Models"
-          : route === "admin"
-            ? "Admin"
-            : route === "me"
-              ? "Me"
-              : "Sessions";
+        : route === "weekly"
+          ? "Weekly report"
+          : route === "compare"
+            ? "Models"
+            : route === "admin"
+              ? "Admin"
+              : route === "me"
+                ? "Me"
+                : "Sessions";
     document.title = `${label} · slopwatch`;
   }, [route, userId]);
 
@@ -161,7 +163,18 @@ const Dashboard = ({
           </a>
           <a href="#/compare" className={route === "compare" ? "active" : ""}>
             Models
+            <span className="nav-new">new</span>
           </a>
+          {isAdmin && (
+            <a
+              href="#/weekly"
+              className={route === "weekly" ? "active" : ""}
+              title="The team's week rolled up and critiqued by your own LLM key"
+            >
+              Weekly
+              <span className="nav-new">new</span>
+            </a>
+          )}
           {isAdmin && (
             <a
               href="#/leaderboard"
@@ -179,8 +192,8 @@ const Dashboard = ({
             Me
           </a>
         </nav>
-        <button className="link" onClick={() => setFeedbackOpen(true)}>
-          Send feedback
+        <button className="nav-feedback" onClick={() => setFeedbackOpen(true)}>
+          Feedback
         </button>
         {feedbackSent && (
           <span className="chip chip-live">✓ feedback sent</span>
@@ -225,7 +238,6 @@ const Dashboard = ({
                       re-sort, a row to open the developer's history.
                     </p>
                     <LeaderboardView sessions={feed.sessions} />
-                    <WeeklyReportView />
                   </>
                 )}
               </div>
@@ -247,6 +259,23 @@ const Dashboard = ({
             </div>
           </section>
         </main>
+      ) : route === "weekly" ? (
+        isAdmin ? (
+          <main className="full">
+            <section>
+              <div className="stage">
+                <h2 className="page-title">Weekly report</h2>
+                <p className="page-sub">
+                  The team's week rolled up and critiqued — one stored report
+                  per run, kept for reference.
+                </p>
+                <WeeklyReportView />
+              </div>
+            </section>
+          </main>
+        ) : (
+          <NotAuthorized route="weekly" />
+        )
       ) : route === "admin" ? (
         isAdmin ? (
           <main className="full">

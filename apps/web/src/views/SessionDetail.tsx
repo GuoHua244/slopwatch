@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { TokenUsage } from "@slopwatch/events";
 import type { CommentRow } from "../api";
 import type { SessionSummary } from "../api";
@@ -80,6 +80,9 @@ export const SessionDetail = ({ summary }: { summary: SessionSummary }) => {
   const retro = useRetrospectives(summary.session_id);
   const commits = useCommits(summary.session_id);
   const [tab, setTab] = useState<Tab>("turns");
+  // A waterfall column click lands here: switch to the turns tab, then let
+  // the effect below scroll the matching turn card into view once rendered.
+  const [pendingTurn, setPendingTurn] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -101,6 +104,12 @@ export const SessionDetail = ({ summary }: { summary: SessionSummary }) => {
     ""
   )
     .replace(/\[(?:image|file) #\d+\]/g, "")
+    // listener transport markers leak into stored text on older captures —
+    // they are wrappers, not content, so drop the tags themselves
+    .replace(/<\/?system-reminder[^>]*>/g, " ")
+    .replace(/<\/?(?:untrusted_objective|goal)>/g, " ")
+    .replace(/(?:^|\s)#{1,6}\s+/g, " ")
+    .replace(/^\/goal\s+/, "")
     .replace(/\s+/g, " ")
     .trim();
   // Event sums are the ground truth once loaded; the Server's token columns
@@ -113,6 +122,18 @@ export const SessionDetail = ({ summary }: { summary: SessionSummary }) => {
     [timeline],
   );
   const waterfallSum = waterfallTotal(waterfall);
+
+  // A waterfall column click switches to the turns tab; the target card only
+  // exists after that render, so the scroll runs as an effect and clears the
+  // request once honored.
+  useEffect(() => {
+    if (pendingTurn === null || tab !== "turns") return;
+    const el = document.querySelector(
+      `[data-turn-id="${CSS.escape(pendingTurn)}"]`,
+    );
+    el?.scrollIntoView({ block: "start" });
+    setPendingTurn(null);
+  }, [pendingTurn, tab]);
 
   const sessionComments = review.comments.filter((c) => c.turn_id === null);
   const run = useAsyncAction(setActionError);
@@ -261,11 +282,17 @@ export const SessionDetail = ({ summary }: { summary: SessionSummary }) => {
           <div className="card-head">
             <h3 className="card-title">Token waterfall</h3>
             <span className="dim" style={{ fontSize: "12px" }}>
-              {fmtTokens(waterfallSum)} total · per-turn burn in
-              first-appearance order · hover a column for the breakdown
+              {fmtTokens(waterfallSum)} total · one column per turn, tallest =
+              biggest burn · hover for the breakdown
             </span>
           </div>
-          <TokenWaterfall bars={waterfall} />
+          <TokenWaterfall
+            bars={waterfall}
+            onSelectTurn={(turnId) => {
+              setPendingTurn(turnId);
+              setTab("turns");
+            }}
+          />
         </div>
       )}
       {commits.commits.length > 0 && (
@@ -273,19 +300,28 @@ export const SessionDetail = ({ summary }: { summary: SessionSummary }) => {
           <div className="card-head">
             <h3 className="card-title">Commits</h3>
             <span className="dim" style={{ fontSize: "12px" }}>
-              git commits made by this session's tool calls
+              each git commit this session's tool calls made
             </span>
           </div>
           <div className="commit-list">
             {commits.commits.map((c) => (
               <div className="commit-line" key={c.tool_call_id}>
                 {c.sha !== null ? (
-                  <code className="commit-sha">{c.sha}</code>
+                  <code className="commit-sha" title={c.sha}>
+                    {c.sha.slice(0, 8)}
+                  </code>
                 ) : (
                   <span className="chip">git commit</span>
                 )}
-                <span className="commit-subject">
-                  {c.subject ?? "(subject not captured)"}
+                <span
+                  className={`commit-subject${c.subject === null ? " missing" : ""}`}
+                  title={
+                    c.subject === null
+                      ? "The commit message was not captured when the tool call ran"
+                      : undefined
+                  }
+                >
+                  {c.subject ?? "subject not captured"}
                 </span>
                 {c.branch !== null && <span className="dim">{c.branch}</span>}
                 <span className="commit-time">{clock(c.occurred_at)}</span>

@@ -1,5 +1,11 @@
 import { storedToken } from "../auth";
-import { authedClient, defaultFetch, getJson, type FetchLike } from "./http";
+import {
+  authedClient,
+  defaultFetch,
+  GENERATE_TIMEOUT_MS,
+  getJson,
+  type FetchLike,
+} from "./http";
 import type {
   RollupsSnapshot,
   SessionCommitRow,
@@ -107,11 +113,15 @@ export const createApi = (
       ).reports,
     generateWeeklyReport: async (teamId) =>
       (
-        await getJson<{ report: WeeklyReportRow }>(
-          doFetch,
-          "/team-weekly",
-          authedJson("POST", teamId === undefined ? {} : { team_id: teamId }),
-        )
+        await getJson<{ report: WeeklyReportRow }>(doFetch, "/team-weekly", {
+          ...authedJson(
+            "POST",
+            teamId === undefined ? {} : { team_id: teamId },
+          ),
+          // The generate POST stays open for the whole LLM run; the shared
+          // 10s request ceiling would abort it mid-flight.
+          signal: AbortSignal.timeout(GENERATE_TIMEOUT_MS),
+        })
       ).report,
   };
 };

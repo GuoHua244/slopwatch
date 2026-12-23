@@ -181,13 +181,9 @@ const CELL_RENDERERS: Record<
         </svg>
         <span
           className="delta"
-          title={
-            row.todayCostUsd === null
-              ? undefined
-              : `today ${fmtCost(row.todayCostUsd)}`
-          }
+          title="Hourly spend over the last 24 hours, vs the trailing 7-day mean"
         >
-          {fmtDelta(row.deltaVsWeek)} vs 7d avg
+          {fmtDelta(row.deltaVsWeek)}
         </span>
       </span>
     </td>
@@ -203,7 +199,12 @@ const CELL_RENDERERS: Record<
   costUsd: (row, maxCost) => (
     <td className="num">
       {row.costUsd === null ? (
-        "—"
+        <span
+          className="unpriced"
+          title="At least one model this developer ran has no list price in the app's pricing table"
+        >
+          no price
+        </span>
       ) : (
         <span className="cost-cell">
           <span>{fmtCost(row.costUsd)}</span>

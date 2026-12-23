@@ -23,8 +23,16 @@ const cleanTaskPreview = (preview: string): string =>
       " ",
     )
     .replace(/Called the Read tool[\s\S]*/g, " ")
+    // listener transport markers leak into stored text on older captures —
+    // wrappers, not content; the tags themselves are noise in a list row
+    .replace(/<\/?system-reminder[^>]*>/g, " ")
+    .replace(/<\/?(?:untrusted_objective|goal)>/g, " ")
+    // a heading marker — at the start or folded mid-snippet — reads as
+    // corruption, not prose
+    .replace(/(?:^|\s)#{1,6}\s+/g, " ")
     .replace(/\s+/g, " ")
-    .trim();
+    .trim()
+    .replace(/^(?:#{1,6}\s+|\/goal\s+)+/, "");
 
 type Props = {
   sessions: SessionSummary[];
