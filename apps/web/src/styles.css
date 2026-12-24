@@ -180,19 +180,6 @@ header {
   color: var(--text);
   background: var(--accent-wash);
 }
-/* The "new" badge on a nav item: a whisper, not a billboard — it retires
-   once the feature is no longer news. */
-.nav-new {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  line-height: 1.4;
-}
 .live-pill {
   margin-left: auto;
   display: inline-flex;

@@ -163,7 +163,6 @@ const Dashboard = ({
           </a>
           <a href="#/compare" className={route === "compare" ? "active" : ""}>
             Models
-            <span className="nav-new">new</span>
           </a>
           {isAdmin && (
             <a
@@ -172,7 +171,6 @@ const Dashboard = ({
               title="The team's week rolled up and critiqued by your own LLM key"
             >
               Weekly
-              <span className="nav-new">new</span>
             </a>
           )}
           {isAdmin && (
